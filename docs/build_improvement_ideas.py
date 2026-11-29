@@ -15,6 +15,18 @@ SITES = [
     ("My Financial Freedom Tracker", "Early-retirement plans (Coast and Barista FIRE) and risk tests", "FinSuite has FIRE but not these extras", ""),
 ]
 
+
+ADD = {
+    "Screener.in": "A stock filter with ready-made lists (low debt, good profit)",
+    "Tickertape": "Stock and mutual fund filters; compare funds side by side",
+    "Groww": "Simple beginner lessons and a risk questionnaire (we should not add buying and selling)",
+    "Trendlyne, Chartink, StockEdge, Tijori": "A few ready-made chart scans, explained in simple words",
+    "INDmoney": "A total wealth page; later, import mutual fund statements",
+    "Simplify Money, FinFolio": "A total wealth page with a monthly graph, and a clear privacy note",
+    "freefincal dashboard": "Real returns for each goal and investment, and rebalancing advice",
+    "My Financial Freedom Tracker": "Coast FIRE, Barista FIRE and a retirement risk test",
+}
+
 STRENGTHS = ["Works in Hindi and Marathi", "AI helper that uses the real calculators to answer", "Price prediction models that are tested honestly",
              "Reads your bank statement for you", "Sends alerts by email and phone notification", "Free for everyone, no paid plan"]
 
@@ -60,7 +72,7 @@ def esc(t):
     return t.replace("&", "&amp;").replace("<", "&lt;")
 
 
-rows = "".join(f"<tr><td><b>{esc(n)}</b></td><td>{esc(k)}</td><td>{esc(c)}</td></tr>" for n, k, c, _u in SITES)
+rows = "".join(f"<tr><td><b>{esc(n)}</b></td><td>{esc(k)}</td><td>{esc(c)}</td><td>{esc(ADD[n])}</td></tr>" for n, k, c, _u in SITES)
 groups = ""
 for title, items in IDEAS:
     body = "".join(f"<tr><td class='n'>{i}</td><td><b>{esc(a)}</b><br>{esc(b)}</td><td class='p {p.lower()}'>{p}</td></tr>"
@@ -91,7 +103,7 @@ a {{ color: #14305a; word-break: break-all; }}
 <div class="note">This comes from two web searches, mostly blogs and company pages. The feature lists are what the sites say about themselves. We did not open each site to check them, and we did not check prices.</div>
 
 <h2>1. Websites like FinSuite</h2>
-<table><tr><th>Site</th><th>What it does</th><th>Compared with FinSuite</th></tr>{rows}</table>
+<table><tr><th>Site</th><th>What it does</th><th>Compared with FinSuite</th><th>What we should add</th></tr>{rows}</table>
 
 <h2>2. What FinSuite has that most of them do not</h2>
 <ul>{strengths}</ul>
