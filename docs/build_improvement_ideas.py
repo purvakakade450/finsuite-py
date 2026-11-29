@@ -87,7 +87,7 @@ a {{ color: #14305a; word-break: break-all; }}
 .foot {{ margin-top: 22px; font-size: 9pt; color: #5f6878; border-top: 1px solid #ddd8cb; padding-top: 6px; }}
 </style></head><body>
 <h1>FinSuite: websites like ours and things to add</h1>
-<div class="sub">Prepared for Ashish Singh, SJMSOM, IIT Bombay &nbsp;|&nbsp; FinSuite, https://finsuite.co.in &nbsp;|&nbsp; November 2026</div>
+
 <div class="note">This comes from two web searches, mostly blogs and company pages. The feature lists are what the sites say about themselves. We did not open each site to check them, and we did not check prices.</div>
 
 <h2>1. Websites like FinSuite</h2>
