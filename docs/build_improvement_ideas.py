@@ -5,43 +5,43 @@ from playwright.sync_api import sync_playwright
 HERE = Path(__file__).parent
 
 SITES = [
-    ("Screener.in", "Fundamental stock screening with custom filters", "FinSuite has company analysis but no filter-based screener", "https://blog.finology.in/investing/top-stock-screeners-india"),
-    ("Tickertape", "Stocks, funds, ETFs and indices; stock and mutual fund screeners", "FinSuite has the data but no screeners", "https://www.softwaresuggest.com/tickertape"),
-    ("Groww", "Beginner investing app and broker", "It trades; FinSuite teaches and analyses", ""),
-    ("Trendlyne, Chartink, StockEdge, Tijori", "Screeners and technical scans", "FinSuite has no scans", "https://sharpely.in/blogs/best-stock-screener-india-2026/"),
-    ("INDmoney", "One dashboard for mutual funds, stocks, EPF, PPF, loans and cards", "FinSuite has a tracker, but entry is manual", "https://calcwise.finance/?p=2647"),
-    ("Simplify Money, FinFolio", "Net worth, expenses, goals, credit score; FinFolio stresses privacy", "FinSuite has budget and goals but no single net-worth view", "https://multipl.in/best-personal-finance-apps-india-2026"),
-    ("freefincal dashboard", "Goals tracked one by one with XIRR, tax, retirement and an AI assistant", "Closest match; FinSuite already has the AI assistant and tax", "https://freefincal.com/i-built-a-personal-portfolio-intelligence-dashboard-for-indian-investors-heres-what-it-does/"),
-    ("My Financial Freedom Tracker", "Coast and Barista FIRE, Monte Carlo stress tests, ETF overlap", "FinSuite has FIRE but not these", "https://www.capterra.in/software/1105220/MyFinancialFreedomTracker"),
+    ("Screener.in", "Helps you search for good stocks using filters", "FinSuite shows company details but cannot filter stocks yet", ""),
+    ("Tickertape", "Shows stocks, funds and indices, and lets you filter stocks and mutual funds", "FinSuite has the data but no filters yet", ""),
+    ("Groww", "An app to buy and sell investments; good for beginners", "Groww is for buying; FinSuite is for learning and checking", ""),
+    ("Trendlyne, Chartink, StockEdge, Tijori", "Stock filters and chart-based scans", "FinSuite has no scans yet", ""),
+    ("INDmoney", "Shows all your money in one place: funds, stocks, PF, loans, cards", "FinSuite has a tracker, but you type the data yourself", ""),
+    ("Simplify Money, FinFolio", "Shows total wealth, spending, goals and credit score; FinFolio keeps data private", "FinSuite has budget and goals but no single wealth total yet", ""),
+    ("freefincal dashboard", "Tracks each goal, returns, tax, retirement and has an AI helper", "Most like FinSuite; FinSuite already has the AI helper and tax", ""),
+    ("My Financial Freedom Tracker", "Early-retirement plans (Coast and Barista FIRE) and risk tests", "FinSuite has FIRE but not these extras", ""),
 ]
 
-STRENGTHS = ["Hindi and Marathi", "AI assistant that uses the live calculators", "Walk-forward prediction models", "Bank-statement importer",
-             "Alerts by email and push", "Free to use, no premium plan"]
+STRENGTHS = ["Works in Hindi and Marathi", "AI helper that uses the real calculators to answer", "Price prediction models that are tested honestly",
+             "Reads your bank statement for you", "Sends alerts by email and phone notification", "Free for everyone, no paid plan"]
 
 IDEAS = [
     ("Most useful for users", [
-        ("Stock screener", "Filter by P/E, ROE, debt, market cap and sector, with ready-made screens such as low debt and high growth.", "High"),
-        ("Net-worth page", "One total of assets, loans and goals with a monthly trend, built from data FinSuite already holds.", "High"),
-        ("Portfolio XIRR and rebalancing", "Real return per holding, and the move needed to reach a target mix.", "High"),
-        ("Monte Carlo retirement test", "Chance the money lasts, next to FIRE; add Coast FIRE and Barista FIRE.", "Medium"),
-        ("Mutual fund overlap and expense-ratio compare", "Show when two funds hold mostly the same stocks.", "Medium"),
-        ("Tax-saving checker", "How much of 80C and NPS is used and what is left; old versus new regime.", "Medium"),
-        ("Insurance and emergency-fund calculator", "Cover needed and months of expenses saved.", "Medium"),
+        ("Stock filter", "Pick stocks by simple rules such as low debt, good profit, or company size. Add ready-made lists.", "High"),
+        ("Total wealth page", "One number for everything you own minus what you owe, with a monthly graph. We already have the data.", "High"),
+        ("Real returns and rebalancing", "Show the true yearly return of each investment, and tell what to buy or sell to get back to your target mix.", "High"),
+        ("Retirement risk test", "Show how likely the money is to last for life. Add Coast FIRE and Barista FIRE plans.", "Medium"),
+        ("Compare mutual funds", "Show when two funds hold almost the same stocks, and compare their yearly fees.", "Medium"),
+        ("Tax-saving checker", "Show how much of the 80C and NPS limit is used and how much is left. Compare old and new tax systems.", "Medium"),
+        ("Insurance and emergency fund calculator", "How much insurance you need and for how many months your savings can last.", "Medium"),
     ]),
-    ("Education and awareness (fits the purpose of the site)", [
-        ("Glossary quiz and learning path", "Beginner to investor, with badges.", "Medium"),
-        ("Scam and fraud awareness page", "Ponzi warning signs, fake apps, how to check a SEBI-registered adviser.", "High"),
-        ("Risk-profile questionnaire", "Suggests an asset mix, clearly labelled as not advice.", "Medium"),
+    ("Learning and awareness (fits the aim of the site)", [
+        ("Quiz and learning path", "Step by step from beginner to investor, with badges.", "Medium"),
+        ("Fraud awareness page", "Signs of scams, fake apps, and how to check if an adviser is registered with SEBI.", "High"),
+        ("Risk questionnaire", "A few questions to suggest a safe mix of investments. It will say clearly that this is not advice.", "Medium"),
     ]),
     ("Trust and polish", [
-        ("Methods and data-sources page", "Formulas, data dates and limits; suits an IIT Bombay project.", "High"),
-        ("Share and print", "A PDF or link of any calculator result.", "Medium"),
-        ("Feedback form and usage counter", "Shows how the site is being used.", "Low"),
-        ("Plain-words privacy note", "What is stored and how to delete it.", "Medium"),
+        ("How we calculate page", "Show the formulas, where data comes from, and the limits. Good for an IIT Bombay project.", "High"),
+        ("Share and print", "Save any result as a PDF or share it as a link.", "Medium"),
+        ("Feedback form and visitor count", "Shows how many people use the site and what they think.", "Low"),
+        ("Simple privacy note", "Say what we save and how to delete it.", "Medium"),
     ]),
-    ("Bigger ideas, later", [
-        ("CAMS / KFintech statement import", "Read mutual fund statements (PDF or CSV).", "Low"),
-        ("Compare two scenarios", "Side by side for loans and SIPs.", "Low"),
+    ("Bigger ideas for later", [
+        ("Import mutual fund statements", "Read statements from CAMS or KFintech (PDF or CSV).", "Low"),
+        ("Compare two choices", "Put two loans or two SIPs side by side.", "Low"),
     ]),
 ]
 
@@ -65,7 +65,7 @@ groups = ""
 for title, items in IDEAS:
     body = "".join(f"<tr><td class='n'>{i}</td><td><b>{esc(a)}</b><br>{esc(b)}</td><td class='p {p.lower()}'>{p}</td></tr>"
                    for i, (a, b, p) in enumerate(items, 1))
-    groups += f"<h2>{esc(title)}</h2><table class='ideas'><tr><th></th><th>Idea</th><th>Priority</th></tr>{body}</table>"
+    groups += f"<h2>{esc(title)}</h2><table class='ideas'><tr><th></th><th>Idea</th><th>How important</th></tr>{body}</table>"
 src = "".join(f"<li><a href='{u}'>{esc(t)}</a></li>" for t, u in SOURCES)
 strengths = "".join(f"<li>{esc(s)}</li>" for s in STRENGTHS)
 
@@ -86,24 +86,23 @@ tr {{ page-break-inside: avoid; }}
 a {{ color: #14305a; word-break: break-all; }}
 .foot {{ margin-top: 22px; font-size: 9pt; color: #5f6878; border-top: 1px solid #ddd8cb; padding-top: 6px; }}
 </style></head><body>
-<h1>FinSuite: similar websites and ideas to add</h1>
+<h1>FinSuite: websites like ours and things to add</h1>
 <div class="sub">Prepared for Ashish Singh, SJMSOM, IIT Bombay &nbsp;|&nbsp; FinSuite, https://finsuite.co.in &nbsp;|&nbsp; November 2026</div>
-<div class="note">Based on two web searches that returned mostly blog and vendor pages. Feature lists are marketing claims and were not checked on the sites themselves. Pricing and availability were not verified.</div>
+<div class="note">This comes from two web searches, mostly blogs and company pages. The feature lists are what the sites say about themselves. We did not open each site to check them, and we did not check prices.</div>
 
-<h2>1. Similar websites</h2>
-<table><tr><th>Site</th><th>Known for</th><th>Compared with FinSuite</th></tr>{rows}</table>
+<h2>1. Websites like FinSuite</h2>
+<table><tr><th>Site</th><th>What it does</th><th>Compared with FinSuite</th></tr>{rows}</table>
 
-<h2>2. What FinSuite already has that most of these lack</h2>
+<h2>2. What FinSuite has that most of them do not</h2>
 <ul>{strengths}</ul>
 
-<h2>3. Points we can add</h2>
+<h2>3. Things we can add</h2>
 {groups}
 
-<h2>4. Suggested first step</h2>
-<p>Start with the stock screener, the net-worth page, portfolio XIRR and rebalancing, and the methods and data-sources page.
-They give the biggest visible gain and use data the site already holds.</p>
+<h2>4. Where to start</h2>
+<p>Start with the stock filter, the total wealth page, real returns and rebalancing, and the how-we-calculate page. People will notice them most, and we already have most of the data.</p>
 
-<h2>Sources</h2><ol>{src}</ol>
+<h2>Where this information came from</h2><ol>{src}</ol>
 <div class="foot">Caution: This webpage is for education and awareness purpose only. &copy; Ashish Singh, SJMSOM, IIT Bombay</div>
 </body></html>"""
 
