@@ -370,3 +370,33 @@ class FeedbackIn(BaseModel):
     rating: Optional[int] = None
     email: Optional[str] = Field(default=None, max_length=120)
     page: Optional[str] = Field(default=None, max_length=40)
+
+
+class SalaryIn(BaseModel):
+    ctc: float
+    basic_pct: float = 40
+    hra_pct_of_basic: float = 50
+    pf_on_full_basic: bool = False
+    include_gratuity: bool = False
+    variable_pay: float = 0
+    professional_tax: float = 2400
+    extra_80c: float = 0
+    hra_exemption: float = 0
+    age_group: str = "below60"
+
+
+class DebtItem(BaseModel):
+    name: str = ""
+    balance: float = Field(ge=0, le=1e11)
+    rate: float = 0
+    min_payment: float = 0
+
+
+class DebtIn(BaseModel):
+    debts: list[DebtItem] = Field(max_length=15)
+    extra_monthly: float = 0
+
+
+class MfCompareIn(BaseModel):
+    codes: list[int] = Field(min_length=2, max_length=4)
+    years: int = 5

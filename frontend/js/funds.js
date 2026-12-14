@@ -54,3 +54,41 @@ async function calcFundSip(){
   }catch(e){ showError("mfSipError", e); setHidden(["mfSipStats","mfSipChartBox","mfSipInsight"], true); showExport("mf", false); }
 }
 
+
+/* ---------------------------- compare funds -> POST /mf/compare ---------------------------- */
+const MF_CMP = [];
+function mfCmpRender(){
+  const box = document.getElementById("mfCmpList");
+  box.innerHTML = MF_CMP.length ? MF_CMP.map((f, i) => `<span class="chip">${escapeHtml(f.name.length > 46 ? f.name.slice(0, 44) + "…" : f.name)} <button type="button" class="btn link" style="padding:0 0 0 6px;" aria-label="Remove ${escapeHtml(f.name)}" onclick="mfCmpRemove(${i})">✕</button></span>`).join("")
+    : `<span class="muted" style="margin:0;">No funds chosen yet.</span>`;
+}
+function mfCmpAdd(){
+  if(!MF_FUND) return;
+  if(MF_CMP.some(f => f.code === MF_FUND.code)){ toast("That fund is already in the list."); return; }
+  if(MF_CMP.length >= 4){ toast("You can compare up to 4 funds. Remove one first.", "warn"); return; }
+  MF_CMP.push({ code: MF_FUND.code, name: MF_FUND.name }); mfCmpRender();
+  toast(`Added. ${MF_CMP.length} fund${MF_CMP.length > 1 ? "s" : ""} chosen.` + (MF_CMP.length < 2 ? " Pick one more." : ""));
+  if(MF_CMP.length >= 2) document.getElementById("mfCmpCard").scrollIntoView({ behavior: "smooth", block: "center" });
+}
+function mfCmpRemove(i){ MF_CMP.splice(i, 1); mfCmpRender(); }
+function mfCmpClear(){ MF_CMP.length = 0; mfCmpRender(); setHidden(["mfCmpChartBox", "mfCmpTable", "mfCmpInsight", "mfCmpNote", "mfCmpError"], true); }
+async function compareFunds(){
+  try{
+    if(MF_CMP.length < 2) throw new Error("Choose at least 2 funds first.");
+    const r = await api("POST", "/mf/compare", { codes: MF_CMP.map(f => f.code), years: +document.getElementById("mfCmpYears").value });
+    showError("mfCmpError", null);
+    lineChart("mfCmpChart", "mfcmp", r.chart.dates, r.funds.map((f, i) => ({ label: f.name.length > 40 ? f.name.slice(0, 38) + "…" : f.name,
+      data: r.chart.funds[String(f.code)], borderColor: PALETTE[i % PALETTE.length], pointRadius: 0, borderWidth: 2, tension: .1 })));
+    const p = (v, d = 1) => v == null ? "—" : (+v).toFixed(d) + "%";
+    const row = (label, fn) => `<tr><td>${label}</td>${r.funds.map(f => `<td>${fn(f)}</td>`).join("")}</tr>`;
+    const t = document.getElementById("mfCmpTable"); t.hidden = false;
+    t.innerHTML = `<tr><th></th>${r.funds.map(f => `<th>${escapeHtml(f.name)}<br><span class="muted" style="margin:0;font-weight:400;">${escapeHtml(f.category || "")}</span></th>`).join("")}</tr>` +
+      row("₹10,000 became", f => `<b>${rupees(f.growth_of_10000)}</b>`) + row(`Yearly growth, last ${r.years} years`, f => p(f.window_cagr)) +
+      row("1 year", f => p(f.returns["1y"])) + row("3 years (a year)", f => p(f.returns["3y"])) + row("5 years (a year)", f => p(f.returns["5y"])) +
+      row("Ups and downs (yearly)", f => p(f.volatility_pct)) + row("Worst fall from a high", f => p(f.max_drawdown_pct, 0)) +
+      row("Rolling 3-year: average", f => f.rolling_3y ? p(f.rolling_3y.average) : "—") + row("Rolling 3-year: worst", f => f.rolling_3y ? p(f.rolling_3y.worst) : "—") +
+      row("Chance of a loss over 3 years", f => f.rolling_3y ? p(f.rolling_3y.loss_pct, 0) : "—");
+    document.getElementById("mfCmpInsightText").textContent = r.insight;
+    setHidden(["mfCmpChartBox", "mfCmpInsight", "mfCmpNote"], false);
+  }catch(e){ showError("mfCmpError", e); setHidden(["mfCmpChartBox", "mfCmpTable", "mfCmpInsight", "mfCmpNote"], true); }
+}

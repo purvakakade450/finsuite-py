@@ -63,10 +63,10 @@ def test_page_files_are_versioned_and_cacheable(client):
 
 
 # ------------------------------------------------------------ the web page
-def test_every_tab_has_a_panel_and_numbers_run_01_to_31():
+def test_every_tab_has_a_panel_and_numbers_run_01_to_33():
     tabs = re.findall(r'<button class="tab[^"]*" data-tab="(\w+)">(\d\d) ', INDEX)
     assert [n for _, n in tabs] == [f"{i:02d}" for i in range(1, len(tabs) + 1)]
-    assert len(tabs) == 31
+    assert len(tabs) == 33
     for name, _ in tabs:
         assert f'id="panel-{name}"' in INDEX, name
     assert INDEX.count('class="tab active"') == 1 and INDEX.count('class="panel active"') == 1

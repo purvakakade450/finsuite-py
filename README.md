@@ -10,7 +10,7 @@ Full project report: [docs/FinSuite_Project_Report.pdf](docs/FinSuite_Project_Re
 
 ## Features
 
-31 tools in one console, grouped into five menus (Personal finance, Markets &
+33 tools in one console, grouped into five menus (Personal finance, Markets &
 investing, Business & credit, Learn & info, More tools), each backed by a documented REST endpoint:
 
 | Menu | # | Tool |
@@ -26,7 +26,7 @@ investing, Business & credit, Learn & info, More tools), each backed by a docume
 |  | 09 | Currency converter and two-stock comparison |
 |  | 10 | Watchlist & price alerts (saved, background checks, email) |
 |  | 11 | Portfolio tracker at live prices (P&L in INR) |
-|  | 12 | Mutual fund search, NAV chart, SIP returns (XIRR) |
+|  | 12 | Mutual fund search, NAV chart, SIP returns (XIRR), compare 2 to 4 funds (growth, ups and downs, worst fall, rolling returns) |
 |  | 13 | What-if growth, target / stop-loss planner |
 |  | 14 | SIP vs lump sum, capital gains tax (India), 52-week range |
 |  | 15 | ML price prediction, with news mood next to the forecast |
@@ -46,6 +46,8 @@ investing, Business & credit, Learn & info, More tools), each backed by a docume
 |  | 29 | Risk profile questionnaire with a suggested mix |
 |  | 30 | Scam awareness: warning-sign check, common scams, what to do, quiz |
 |  | 31 | How we calculate: formulas, data sources, what is stored |
+|  | 32 | Salary take-home: CTC to monthly in-hand pay under both tax systems |
+|  | 33 | Debt payoff planner: avalanche and snowball, with the saving from extra payments |
 
 Across the app: a footer with the copyright and an education-only caution, a visitor counter, print and copy-link, dark mode, a phone-friendly menu, ⓘ icons that open the
 Knowledge Centre explanation of a term, and PDF / Excel downloads for the

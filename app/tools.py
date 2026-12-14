@@ -318,3 +318,142 @@ def calc_risk_profile(answers: list[int]) -> dict:
     name, equity, debt, gold, text = [p for p in RISK_PROFILES if score >= p[0]][-1][1:]
     return {"score": score, "max_score": 4 * len(RISK_QUESTIONS), "profile": name, "mix": {"Equity (stocks, funds)": equity, "Debt (FD, PPF, EPF, bonds)": debt, "Gold": gold},
             "insight": f"{name}: {text} A mix of about {equity}% equity, {debt}% debt and {gold}% gold may suit you. This is for learning, not advice."}
+
+
+# ---------------------------------------------------------------------------
+# CTC to take-home salary (India, FY 2025-26)
+# ---------------------------------------------------------------------------
+PF_WAGE_CAP = 15_000            # monthly pay on which many employers fix the PF
+GRATUITY_PCT = 4.81
+
+
+def calc_salary(ctc: float, basic_pct: float = 40, hra_pct_of_basic: float = 50, pf_on_full_basic: bool = False,
+                include_gratuity: bool = False, variable_pay: float = 0, professional_tax: float = 2400,
+                extra_80c: float = 0, hra_exemption: float = 0, age_group: str = "below60") -> dict:
+    if ctc <= 0:
+        raise ValueError("CTC must be positive")
+    if not 10 <= basic_pct <= 70:
+        raise ValueError("basic pay is usually 30% to 50% of CTC; enter a value between 10 and 70")
+    if hra_pct_of_basic < 0 or min(variable_pay, professional_tax, extra_80c, hra_exemption) < 0:
+        raise ValueError("amounts must not be negative")
+
+    basic = ctc * basic_pct / 100
+    hra = basic * hra_pct_of_basic / 100
+    pf_wage = basic if pf_on_full_basic else min(basic, PF_WAGE_CAP * 12)
+    employer_pf = pf_wage * 0.12
+    gratuity = basic * GRATUITY_PCT / 100 if include_gratuity else 0.0
+    special = ctc - basic - hra - employer_pf - gratuity - variable_pay
+    if special < 0:
+        raise ValueError("basic, HRA, PF and variable pay add up to more than the CTC; lower the basic, HRA or variable pay")
+    gross = basic + hra + special + variable_pay          # what is paid out and taxed
+    employee_pf = employer_pf
+
+    def regime(tax: float) -> dict:
+        in_hand = gross - employee_pf - professional_tax - tax
+        return {"tax": tax, "take_home_year": in_hand, "take_home_month": in_hand / 12}
+
+    t = calc_income_tax(gross, salaried=True, age_group=age_group, sec80c=employee_pf + extra_80c, hra_exemption=hra_exemption)
+    new, old = regime(t["new"]["total_tax"]), regime(t["old"]["total_tax"])
+    better = "new" if new["take_home_year"] >= old["take_home_year"] else "old"
+    best = new if better == "new" else old
+    parts = [("Basic pay", basic), ("House rent allowance (HRA)", hra), ("Special allowance", special), ("Variable pay", variable_pay),
+             ("Employer PF (inside your CTC, goes to your PF account)", employer_pf), ("Gratuity (inside your CTC, paid when you leave)", gratuity)]
+    insight = (f"Out of a CTC of ₹{ctc:,.0f}, about ₹{best['take_home_month']:,.0f} reaches your bank account each month under the "
+               f"{better} tax system ({best['take_home_year'] / ctc * 100:.0f}% of CTC). ")
+    insight += (f"The rest goes to your own PF (₹{employee_pf:,.0f} a year, which is still your money), tax (₹{best['tax']:,.0f}), "
+                f"and the employer's PF and gratuity, which you receive later.")
+    if abs(new["take_home_year"] - old["take_home_year"]) > 1:
+        insight += f" The {better} system leaves you ₹{abs(new['take_home_year'] - old['take_home_year']) / 12:,.0f} a month more."
+    return {"components": [{"name": n, "year": v, "month": v / 12} for n, v in parts if v], "gross_salary": gross,
+            "employee_pf": employee_pf, "employer_pf": employer_pf, "professional_tax": professional_tax,
+            "new": new, "old": old, "better": better, "insight": insight,
+            "assumptions": "Variable pay is spread over 12 months. Employer PF and gratuity are not taxed here. HRA exemption for the old system is whatever you enter."}
+
+
+# ---------------------------------------------------------------------------
+# Debt payoff: avalanche (highest rate first) and snowball (smallest balance first)
+# ---------------------------------------------------------------------------
+MAX_PAYOFF_MONTHS = 600
+
+
+def _simulate(debts: list[dict], budget: float, order_key) -> dict:
+    bal = [d["balance"] for d in debts]
+    names = [d["name"] for d in debts]
+    rates = [d["rate"] / 1200 for d in debts]
+    mins = [d["min_payment"] for d in debts]
+    paid_off: dict[int, int] = {}
+    curve, interest_total, month = [sum(bal)], 0.0, 0
+    while any(b > 0.005 for b in bal) and month < MAX_PAYOFF_MONTHS:
+        month += 1
+        for i, b in enumerate(bal):                      # interest for the month
+            if b > 0:
+                charge = b * rates[i]
+                bal[i] += charge
+                interest_total += charge
+        left = budget
+        for i, b in enumerate(bal):                      # everyone gets their minimum first
+            if b > 0:
+                pay = min(mins[i], b, left)
+                bal[i] -= pay
+                left -= pay
+        for i in order_key:                              # the rest, plus freed-up minimums, goes to the priority debt
+            if left <= 0:
+                break
+            if bal[i] > 0:
+                pay = min(left, bal[i])
+                bal[i] -= pay
+                left -= pay
+        for i, b in enumerate(bal):
+            if b <= 0.005 and i not in paid_off:
+                paid_off[i] = month
+                bal[i] = 0.0
+        curve.append(sum(bal))
+    done = not any(b > 0.005 for b in bal)
+    return {"months": month if done else None, "total_interest": interest_total, "curve": curve, "finished": done,
+            "order": [{"name": names[i], "month": m} for i, m in sorted(paid_off.items(), key=lambda kv: kv[1])]}
+
+
+def calc_debt_payoff(debts: list[dict], extra_monthly: float = 0) -> dict:
+    clean = []
+    for d in debts:
+        bal = float(d.get("balance", 0))
+        if bal <= 0:
+            continue
+        rate, mn = float(d.get("rate", 0)), float(d.get("min_payment", 0))
+        if rate < 0 or rate > 100 or mn < 0:
+            raise ValueError("interest rate must be between 0 and 100 and payments must not be negative")
+        name = str(d.get("name") or f"Debt {len(clean) + 1}").strip()[:40]
+        if mn <= bal * rate / 1200 and mn < bal:
+            raise ValueError(f"The minimum payment for {name} (₹{mn:,.0f}) does not even cover its monthly interest "
+                             f"(₹{bal * rate / 1200:,.0f}), so the debt would never shrink. Enter a higher payment.")
+        clean.append({"name": name, "balance": bal, "rate": rate, "min_payment": mn})
+    if not clean:
+        raise ValueError("add at least one debt with a balance")
+    if extra_monthly < 0:
+        raise ValueError("extra payment must not be negative")
+    budget = sum(d["min_payment"] for d in clean) + extra_monthly
+    idx = range(len(clean))
+    plans = {
+        "avalanche": _simulate(clean, budget, sorted(idx, key=lambda i: -clean[i]["rate"])),
+        "snowball": _simulate(clean, budget, sorted(idx, key=lambda i: clean[i]["balance"])),
+        "minimum": _simulate(clean, sum(d["min_payment"] for d in clean), list(idx)) if extra_monthly else None,
+    }
+    if plans["minimum"] is None:
+        plans["minimum"] = plans["avalanche"]
+    av, sn, mn = plans["avalanche"], plans["snowball"], plans["minimum"]
+    best = "avalanche" if (av["total_interest"] <= sn["total_interest"] + 0.5) else "snowball"
+    b = plans[best]
+    if not b["finished"]:
+        insight = "At this payment the debts are not cleared even in 50 years. Increase the monthly amount."
+    else:
+        y, m = divmod(b["months"], 12)
+        insight = (f"Paying ₹{budget:,.0f} a month in total, you can be debt-free in {y} years {m} months and pay ₹{b['total_interest']:,.0f} interest. "
+                   f"Clearing the {'highest-interest' if best == 'avalanche' else 'smallest'} debt first is the cheaper order here.")
+        if extra_monthly and mn["finished"]:
+            insight += f" Without the extra ₹{extra_monthly:,.0f} it would take {mn['months'] // 12} years {mn['months'] % 12} months and cost ₹{mn['total_interest']:,.0f} in interest, so the extra payment saves ₹{mn['total_interest'] - b['total_interest']:,.0f}."
+        if best == "avalanche" and sn["finished"] and sn["total_interest"] - av["total_interest"] > 1:
+            insight += f" Snowball (smallest first) costs ₹{sn['total_interest'] - av['total_interest']:,.0f} more but gives quicker small wins."
+    step = max(1, max(len(p["curve"]) for p in plans.values()) // 120)
+    return {"monthly_budget": budget, "best": best, "insight": insight,
+            "plans": {k: {"months": p["months"], "total_interest": p["total_interest"], "finished": p["finished"], "order": p["order"], "curve": p["curve"][::step]} for k, p in plans.items()},
+            "chart_step_months": step, "total_debt": sum(d["balance"] for d in clean)}

@@ -229,4 +229,78 @@ function toolsTabShown(name){
   if(name === "risk" && !RISK_Q) loadRiskQuestions();
   if(name === "screener" && typeof screenerTabShown === "function") screenerTabShown();
   if(name === "scams" && typeof scamsTabShown === "function") scamsTabShown();
+  if(name === "debt") dbRender();
+}
+
+/* ---------------------------- salary take-home ---------------------------- */
+async function calcSalary(){
+  try{
+    const r = await api("POST", "/tools/salary", { ctc: val("slCtc"), basic_pct: val("slBasic"), hra_pct_of_basic: val("slHra"), variable_pay: val("slVar"),
+      pf_on_full_basic: document.getElementById("slPfFull").value === "1", include_gratuity: document.getElementById("slGrat").value === "1",
+      professional_tax: val("slPt"), extra_80c: val("sl80c"), hra_exemption: val("slHraEx"), age_group: document.getElementById("slAge").value });
+    showError("slError", null);
+    const best = r[r.better];
+    document.getElementById("slStats").innerHTML = `
+      <div class="stat">Monthly in hand<b class="badge-good">${rupees(best.take_home_month)}</b></div>
+      <div class="stat">Better tax system<b>${r.better === "new" ? "New" : "Old"}</b></div>
+      <div class="stat">Yearly tax<b>${rupees(best.tax)}</b></div>
+      <div class="stat">Your PF a year<b>${rupees(r.employee_pf)}</b></div>`;
+    const t = document.getElementById("slTable"); t.hidden = false;
+    t.innerHTML = `<tr><th>Part of your CTC</th><th>Per month</th><th>Per year</th></tr>` + r.components.map(c => `<tr><td>${escapeHtml(c.name)}</td><td>${rupees(c.month)}</td><td>${rupees(c.year)}</td></tr>`).join("");
+    const g = document.getElementById("slRegimes"); g.hidden = false;
+    const line = (label, f) => `<tr><td>${label}</td><td>${f(r.new)}</td><td>${f(r.old)}</td></tr>`;
+    g.innerHTML = `<tr><th>From your pay</th><th>New tax system</th><th>Old tax system</th></tr>` +
+      `<tr><td>Gross pay (a year)</td><td>${rupees(r.gross_salary)}</td><td>${rupees(r.gross_salary)}</td></tr>` +
+      `<tr><td>Your PF (a year)</td><td>−${rupees(r.employee_pf)}</td><td>−${rupees(r.employee_pf)}</td></tr>` +
+      `<tr><td>Professional tax (a year)</td><td>−${rupees(r.professional_tax)}</td><td>−${rupees(r.professional_tax)}</td></tr>` +
+      line("Income tax (a year)", x => "−" + rupees(x.tax)) + line("<b>In hand per month</b>", x => `<b>${rupees(x.take_home_month)}</b>`);
+    document.getElementById("slInsightText").textContent = r.insight;
+    const n = document.getElementById("slNote"); n.textContent = r.assumptions; n.hidden = false;
+    document.getElementById("slInsight").hidden = false; document.getElementById("slStats").hidden = false;
+  }catch(e){ showError("slError", e); setHidden(["slStats", "slTable", "slRegimes", "slInsight", "slNote"], true); }
+}
+
+/* ---------------------------- debt payoff ---------------------------- */
+const DEBTS = LS.get("fs-debts", null) || [{ name: "", balance: 0, rate: 0, min_payment: 0 }];
+function dbSave(){ LS.set("fs-debts", DEBTS); }
+function dbRender(){
+  const head = `<div class="row nw-head"><div class="field"><label>Name</label></div><div class="field"><label>Amount owed (₹)</label></div><div class="field"><label>Interest (% a year)</label></div><div class="field"><label>Minimum a month (₹)</label></div><span style="width:78px;"></span></div>`;
+  document.getElementById("dbRows").innerHTML = head + DEBTS.map((d, i) => `<div class="row nw-row">
+    <div class="field"><input type="text" value="${escapeHtml(d.name)}" placeholder="e.g. Credit card" aria-label="Name" oninput="dbEdit(${i},'name',this.value)"></div>
+    <div class="field"><input type="number" min="0" value="${d.balance || ""}" placeholder="Amount owed (₹)" aria-label="Amount owed" oninput="dbEdit(${i},'balance',this.value)"></div>
+    <div class="field"><input type="number" min="0" step="0.1" value="${d.rate || ""}" placeholder="Interest (% a year)" aria-label="Interest rate a year" oninput="dbEdit(${i},'rate',this.value)"></div>
+    <div class="field"><input type="number" min="0" value="${d.min_payment || ""}" placeholder="Minimum a month (₹)" aria-label="Minimum payment a month" oninput="dbEdit(${i},'min_payment',this.value)"></div>
+    <button type="button" class="btn secondary sm" onclick="dbRemove(${i})" aria-label="Remove this debt">Remove</button></div>`).join("");
+}
+function dbEdit(i, key, v){ DEBTS[i][key] = key === "name" ? v : (+v || 0); dbSave(); }
+function dbAdd(){ DEBTS.push({ name: "", balance: 0, rate: 0, min_payment: 0 }); dbRender(); dbSave(); }
+function dbRemove(i){ DEBTS.splice(i, 1); if(!DEBTS.length) DEBTS.push({ name: "", balance: 0, rate: 0, min_payment: 0 }); dbRender(); dbSave(); }
+function dbSample(){
+  DEBTS.splice(0, DEBTS.length, { name: "Credit card", balance: 50000, rate: 36, min_payment: 2500 }, { name: "Car loan", balance: 300000, rate: 9, min_payment: 8000 }, { name: "Phone EMI", balance: 20000, rate: 15, min_payment: 1500 });
+  dbRender(); dbSave(); calcDebt();
+}
+const yearsMonths = m => m == null ? "more than 50 years" : `${Math.floor(m / 12)} yr ${m % 12} mo`;
+async function calcDebt(){
+  try{
+    const r = await api("POST", "/tools/debt-payoff", { debts: DEBTS.filter(d => d.balance > 0), extra_monthly: val("dbExtra") });
+    showError("dbError", null);
+    const b = r.plans[r.best], mn = r.plans.minimum;
+    document.getElementById("dbStats").innerHTML = `
+      <div class="stat">Total owed<b>${rupees(r.total_debt)}</b></div>
+      <div class="stat">Paying each month<b>${rupees(r.monthly_budget)}</b></div>
+      <div class="stat">Debt-free in<b class="badge-good">${yearsMonths(b.months)}</b></div>
+      <div class="stat">Interest you pay<b>${rupees(b.total_interest)}</b></div>
+      <div class="stat">Saved by paying extra<b class="badge-good">${val("dbExtra") > 0 && mn.finished ? rupees(mn.total_interest - b.total_interest) : "—"}</b></div>`;
+    const labels = r.plans.avalanche.curve.map((_, i) => i * r.chart_step_months);
+    const ds = [{ label: "Highest interest first", data: r.plans.avalanche.curve.map(Math.round), borderColor: "#1F3A68", pointRadius: 0, borderWidth: 2.5 },
+                { label: "Smallest first", data: r.plans.snowball.curve.map(Math.round), borderColor: "#B9840E", pointRadius: 0, borderDash: [6, 4] }];
+    if(val("dbExtra") > 0) ds.push({ label: "Minimum payments only", data: r.plans.minimum.curve.map(Math.round), borderColor: "#A63232", pointRadius: 0, borderDash: [2, 4] });
+    lineChart("dbChart", "debt", labels, ds, { y: { beginAtZero: true } });
+    CHARTS.debt.options.scales.x.title = { display: true, text: "Months from now", color: themeColors().muted }; CHARTS.debt.update();
+    const t = document.getElementById("dbOrder"); t.hidden = false;
+    t.innerHTML = `<tr><th>Order to clear (${r.best === "avalanche" ? "highest interest first" : "smallest first"})</th><th>Cleared after</th></tr>` +
+      b.order.map((o, i) => `<tr><td>${i + 1}. ${escapeHtml(o.name)}</td><td>${yearsMonths(o.month)}</td></tr>`).join("");
+    document.getElementById("dbInsightText").textContent = r.insight;
+    setHidden(["dbStats", "dbChartBox", "dbInsight"], false);
+  }catch(e){ showError("dbError", e); setHidden(["dbStats", "dbChartBox", "dbOrder", "dbInsight"], true); }
 }

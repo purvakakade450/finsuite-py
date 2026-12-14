@@ -815,6 +815,26 @@ def screener_run(body: s.ScreenIn):
     return _wrap(screener.run_screen, body.filters, body.preset, body.sector, body.sort_by, body.descending)
 
 
+@app.post("/tools/salary", tags=["More tools"])
+def tools_salary(body: s.SalaryIn):
+    return _wrap(tools.calc_salary, **body.model_dump())
+
+
+@app.post("/tools/debt-payoff", tags=["More tools"])
+def tools_debt_payoff(body: s.DebtIn):
+    return _wrap(tools.calc_debt_payoff, [d.model_dump() for d in body.debts], body.extra_monthly)
+
+
+@app.post("/mf/compare", tags=["12 Mutual Funds"])
+def mf_compare(body: s.MfCompareIn):
+    try:
+        return mf.compare_funds(body.codes, body.years)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"Upstream data source failed: {e}")
+
+
 @app.post("/site/visit", tags=["More tools"])
 def site_visit():
     return {"visits": store.visit_add()}

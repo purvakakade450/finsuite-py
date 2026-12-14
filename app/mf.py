@@ -199,3 +199,71 @@ def fund_nav_chart(code: int, years: int = 5) -> dict:
     shown = shown[::step] + ([shown[-1]] if (len(shown) - 1) % step else [])
     return {"meta": h["meta"], "dates": [r["date"].isoformat() for r in shown], "nav": [r["nav"] for r in shown],
             "fund_returns": {f"{y}y": _point_return(rows, y) for y in (1, 3, 5)}}
+
+
+def _monthly(rows: list[dict]) -> list[dict]:
+    """Last NAV of each calendar month."""
+    out: dict[tuple[int, int], dict] = {}
+    for r in rows:
+        out[(r["date"].year, r["date"].month)] = r
+    return [out[k] for k in sorted(out)]
+
+
+def _rolling_3y(months: list[dict]) -> dict | None:
+    if len(months) < 49:
+        return None
+    rets = [((months[i]["nav"] / months[i - 36]["nav"]) ** (1 / 3) - 1) * 100 for i in range(36, len(months))]
+    return {"periods": len(rets), "average": sum(rets) / len(rets), "best": max(rets), "worst": min(rets),
+            "loss_pct": sum(1 for r in rets if r < 0) / len(rets) * 100}
+
+
+def compare_funds(codes: list[int], years: int = 5) -> dict:
+    codes = list(dict.fromkeys(codes))
+    if not 2 <= len(codes) <= 4:
+        raise ValueError("pick 2 to 4 different funds to compare")
+    if not 1 <= years <= 10:
+        raise ValueError("years must be from 1 to 10")
+    histories = [fund_history(c) for c in codes]
+    last_day = min(h["rows"][-1]["date"] for h in histories)
+    wanted = last_day.replace(year=last_day.year - years) if not (last_day.month == 2 and last_day.day == 29) else date(last_day.year - years, 2, 28)
+    start = max([wanted] + [h["rows"][0]["date"] for h in histories])
+    if (last_day - start).days < 180:
+        raise ValueError("these funds do not share enough history to compare; pick older funds")
+
+    funds, series_by_code = [], {}
+    for code, h in zip(codes, histories):
+        rows = [r for r in h["rows"] if r["date"] <= last_day]
+        window = _monthly([r for r in rows if r["date"] >= start])
+        base = window[0]["nav"]
+        growth = [round(10_000 * m["nav"] / base) for m in window]
+        series_by_code[code] = {"dates": [m["date"].isoformat()[:7] for m in window], "values": growth}
+        monthly_ret = [window[i]["nav"] / window[i - 1]["nav"] - 1 for i in range(1, len(window))]
+        mean = sum(monthly_ret) / len(monthly_ret)
+        vol = (sum((x - mean) ** 2 for x in monthly_ret) / max(len(monthly_ret) - 1, 1)) ** 0.5 * 12 ** 0.5 * 100
+        peak, worst_dd = window[0]["nav"], 0.0
+        for m in window:
+            peak = max(peak, m["nav"])
+            worst_dd = min(worst_dd, m["nav"] / peak - 1)
+        span_years = (window[-1]["date"] - window[0]["date"]).days / 365
+        total = window[-1]["nav"] / base - 1
+        meta = h["meta"]
+        funds.append({"code": code, "name": meta.get("scheme_name"), "house": meta.get("fund_house"), "category": meta.get("scheme_category"),
+                      "latest_nav": rows[-1]["nav"], "window_return_pct": total * 100,
+                      "window_cagr": ((1 + total) ** (1 / span_years) - 1) * 100 if span_years > 0 else None,
+                      "volatility_pct": vol, "max_drawdown_pct": worst_dd * 100, "growth_of_10000": growth[-1],
+                      "returns": {f"{y}y": _point_return(rows, y) for y in (1, 3, 5)}, "rolling_3y": _rolling_3y(_monthly(rows))})
+
+    longest = max(series_by_code.values(), key=lambda s: len(s["dates"]))["dates"]
+    chart = {"dates": longest, "funds": {str(c): v["values"] for c, v in series_by_code.items()}}
+    best = max(funds, key=lambda f: f["window_cagr"] or -1e9)
+    safest = min(funds, key=lambda f: abs(f["max_drawdown_pct"]))
+    span = (last_day - start).days / 365
+    if best is safest:
+        insight = (f"Over {span:.1f} years, ₹10,000 became ₹{best['growth_of_10000']:,.0f} in {best['name']}. It grew the most and also fell the least in its worst stretch ({best['max_drawdown_pct']:.0f}%) of the funds compared. ")
+    else:
+        insight = (f"Over {span:.1f} years, ₹10,000 became ₹{best['growth_of_10000']:,.0f} in {best['name']}, the best of the funds compared. "
+                   f"{safest['name']} fell the least in its worst stretch ({safest['max_drawdown_pct']:.0f}%). "
+                   "A fund that earns more usually swings more, so look at both.")
+    if len({f["category"] for f in funds}) > 1:
+        insight += " These funds are in different categories, so the comparison is not like for like."
+    return {"years": years, "from": start.isoformat(), "to": last_day.isoformat(), "funds": funds, "chart": chart, "insight": insight}

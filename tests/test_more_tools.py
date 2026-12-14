@@ -210,3 +210,116 @@ def test_visits_and_feedback(client):
 def test_networth_can_be_saved_to_an_account(client, user):
     r = client.put("/user/data/networth", json={"value": {"assets": [], "history": []}}, headers=user["headers"])
     assert r.status_code == 200
+
+
+# ------------------------------------------------------------------ salary
+def test_salary_breakdown_adds_up_to_the_ctc():
+    r = tools.calc_salary(1_200_000, include_gratuity=True, variable_pay=100_000)
+    parts = {c["name"]: c["year"] for c in r["components"]}
+    assert sum(parts.values()) == pytest.approx(1_200_000)
+    assert parts["Basic pay"] == 480_000 and parts["Employer PF (inside your CTC, goes to your PF account)"] == 21_600   # capped at 15,000 a month
+    assert r["gross_salary"] == pytest.approx(1_200_000 - 21_600 - 480_000 * 0.0481)
+
+
+def test_salary_take_home_and_regime_choice():
+    r = tools.calc_salary(1_800_000)
+    for k in ("new", "old"):
+        assert r[k]["take_home_month"] == pytest.approx(r[k]["take_home_year"] / 12) and 0 < r[k]["take_home_year"] < 1_800_000
+    assert r["better"] in ("new", "old") and "reaches your bank account" in r["insight"]
+    full = tools.calc_salary(1_800_000, pf_on_full_basic=True)
+    assert full["employee_pf"] == pytest.approx(720_000 * 0.12) and full["employee_pf"] > r["employee_pf"]
+    low = tools.calc_salary(500_000)
+    assert low["new"]["tax"] == 0                          # rebate 87A
+
+
+def test_salary_rejects_impossible_packages():
+    with pytest.raises(ValueError):
+        tools.calc_salary(0)
+    with pytest.raises(ValueError):
+        tools.calc_salary(1_000_000, basic_pct=60, hra_pct_of_basic=60, variable_pay=300_000)
+    with pytest.raises(ValueError):
+        tools.calc_salary(1_000_000, basic_pct=5)
+
+
+# ------------------------------------------------------------------ debt payoff
+DEBTS = [{"name": "Card", "balance": 50_000, "rate": 36, "min_payment": 2_500},
+         {"name": "Car loan", "balance": 300_000, "rate": 9, "min_payment": 8_000},
+         {"name": "Phone", "balance": 20_000, "rate": 15, "min_payment": 1_500}]
+
+
+def test_avalanche_never_costs_more_than_snowball_and_extra_helps():
+    r = tools.calc_debt_payoff(DEBTS, extra_monthly=5_000)
+    av, sn, mn = r["plans"]["avalanche"], r["plans"]["snowball"], r["plans"]["minimum"]
+    assert av["finished"] and sn["finished"] and mn["finished"]
+    assert av["total_interest"] <= sn["total_interest"] + 0.5
+    assert av["months"] < mn["months"] and av["total_interest"] < mn["total_interest"]
+    assert av["curve"][0] == 370_000 and av["curve"][-1] == pytest.approx(0, abs=1)
+    assert {o["name"] for o in av["order"]} == {"Card", "Car loan", "Phone"}
+
+
+def test_payoff_order_follows_the_strategy():
+    r = tools.calc_debt_payoff(DEBTS, extra_monthly=20_000)
+    assert r["plans"]["avalanche"]["order"][0]["name"] == "Card"          # highest rate (and it is also the 2nd smallest)
+    assert r["plans"]["snowball"]["order"][0]["name"] == "Phone"          # smallest balance
+
+
+def test_single_debt_matches_the_emi_formula():
+    # 100,000 at 12% with 10,000 a month: n = -ln(1 - P*r/pay) / ln(1+r)
+    import math
+    r = tools.calc_debt_payoff([{"name": "Loan", "balance": 100_000, "rate": 12, "min_payment": 10_000}])
+    assert r["plans"]["avalanche"]["months"] == math.ceil(-math.log(1 - 100_000 * 0.01 / 10_000) / math.log(1.01))
+
+
+def test_payoff_rejects_payments_that_never_clear_the_debt():
+    with pytest.raises(ValueError, match="does not even cover"):
+        tools.calc_debt_payoff([{"name": "Card", "balance": 100_000, "rate": 36, "min_payment": 1_000}])
+    with pytest.raises(ValueError):
+        tools.calc_debt_payoff([])
+
+
+# ------------------------------------------------------------------ compare funds
+def _fund(start_nav, monthly_growth, months=90, shake=0.0):
+    from datetime import date, timedelta
+    rows, nav, d = [], start_nav, date(2018, 1, 1)
+    for i in range(months * 21):
+        if i and i % 21 == 0:
+            nav *= 1 + monthly_growth + (shake if (i // 21) % 7 == 0 else 0)
+        rows.append({"date": d + timedelta(days=int(i * 30 / 21)), "nav": nav})
+    return rows
+
+
+@pytest.fixture()
+def fake_funds(monkeypatch):
+    from app import mf
+    data = {1: _fund(10, 0.010), 2: _fund(50, 0.007, shake=-0.05), 3: _fund(20, 0.012)}
+    names = {1: "Steady Fund", 2: "Bumpy Fund", 3: "Fast Fund"}
+    monkeypatch.setattr(mf, "fund_history", lambda c: {"meta": {"scheme_name": names[c], "fund_house": "X", "scheme_category": "Equity"}, "rows": data[c]})
+    return mf
+
+
+def test_compare_funds_metrics(fake_funds):
+    r = fake_funds.compare_funds([1, 2, 3], years=5)
+    by = {f["code"]: f for f in r["funds"]}
+    assert by[3]["window_cagr"] > by[1]["window_cagr"] > by[2]["window_cagr"]
+    assert abs(by[2]["max_drawdown_pct"]) > abs(by[1]["max_drawdown_pct"]) and by[2]["volatility_pct"] > by[1]["volatility_pct"]
+    assert by[1]["growth_of_10000"] > 10_000 and by[1]["rolling_3y"]["loss_pct"] == 0 and by[1]["rolling_3y"]["average"] > 0
+    assert by[1]["window_cagr"] == pytest.approx(((1.010) ** 12 - 1) * 100, rel=0.05)
+    assert r["chart"]["funds"]["1"][0] == 10_000 and len(r["chart"]["dates"]) >= 55
+    assert "Fast Fund" in r["insight"] and ("Steady Fund" in r["insight"] or "fell the least" in r["insight"])
+
+
+def test_compare_funds_validation(fake_funds):
+    for bad in ([1], [1, 1], [1, 2, 3, 4, 5]):
+        with pytest.raises(ValueError):
+            fake_funds.compare_funds(bad)
+    with pytest.raises(ValueError):
+        fake_funds.compare_funds([1, 2], years=20)
+
+
+def test_new_endpoints(client, fake_funds):
+    assert client.post("/tools/salary", json={"ctc": 1_200_000}).json()["better"] in ("new", "old")
+    assert client.post("/tools/salary", json={"ctc": -1}).status_code == 422
+    assert client.post("/tools/debt-payoff", json={"debts": DEBTS, "extra_monthly": 3000}).json()["best"] in ("avalanche", "snowball")
+    assert client.post("/tools/debt-payoff", json={"debts": []}).status_code == 422
+    assert client.post("/mf/compare", json={"codes": [1, 3], "years": 3}).json()["funds"][0]["name"] == "Steady Fund"
+    assert client.post("/mf/compare", json={"codes": [1]}).status_code == 422

@@ -85,6 +85,8 @@
       <button class="tab" data-tab="risk">29 Risk Profile<span class="new">new</span></button>
       <button class="tab" data-tab="scams">30 Scam Awareness<span class="new">new</span></button>
       <button class="tab" data-tab="methods">31 How We Calculate<span class="new">new</span></button>
+      <button class="tab" data-tab="salary">32 Salary Take-Home<span class="new">new</span></button>
+      <button class="tab" data-tab="debt">33 Debt Payoff<span class="new">new</span></button>
     </div>
   </div>
 </nav>
@@ -656,12 +658,27 @@
         <div class="field"><label>End date (empty = latest)</label><input id="mfEnd" type="date"></div>
       </div>
       <button class="btn" onclick="calcFundSip()">Calculate SIP returns</button>
+      <button class="btn secondary" id="mfAddCmp" onclick="mfCmpAdd()">Add to compare</button>
       <div class="result-box" id="mfSipError" hidden></div>
       <div class="stat-strip" id="mfSipStats" hidden></div>
       <div class="chart-box" id="mfSipChartBox" hidden><canvas id="mfSipChart"></canvas></div>
       <div class="insight-box" id="mfSipInsight" hidden><span class="lbl">Insight</span><span id="mfSipInsightText"></span></div>
       <div class="export-row" id="export-mf" hidden><button class="btn secondary sm" onclick="doExport('mf','pdf')"><svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg> Download PDF</button><button class="btn secondary sm" onclick="doExport('mf','xlsx')"><svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg> Download Excel</button></div>
       <p class="meta" style="margin-top:10px;">Past returns do not guarantee future returns. Direct and regular plans of the same fund have different NAVs<span class="info" data-term="Direct plan vs regular plan" tabindex="0" role="button" aria-label="Explain Direct plan vs regular plan"></span>.</p>
+    </div>
+      <div class="card" id="mfCmpCard">
+      <h2>Compare Funds</h2>
+      <p class="muted">Search a fund above, open it, and press <b>Add to compare</b>. Pick 2 to 4 funds. FinSuite compares their growth, ups and downs and the worst stretches. Funds in the same category compare best.</p>
+      <div id="mfCmpList" class="btn-row"><span class="muted" style="margin:0;">No funds chosen yet.</span></div>
+      <div class="row" style="margin-top:10px;">
+        <div class="field"><label>Look back</label><select id="mfCmpYears"><option value="3">3 years</option><option value="5" selected>5 years</option><option value="7">7 years</option><option value="10">10 years</option></select></div>
+      </div>
+      <div class="btn-row"><button class="btn" onclick="compareFunds()">Compare these funds</button><button class="btn secondary" onclick="mfCmpClear()">Clear</button></div>
+      <div class="result-box" id="mfCmpError" hidden></div>
+      <div class="chart-box" id="mfCmpChartBox" hidden><canvas id="mfCmpChart"></canvas></div>
+      <div class="table-wrap"><table id="mfCmpTable" hidden></table></div>
+      <div class="insight-box" id="mfCmpInsight" hidden><span class="lbl">Insight</span><span id="mfCmpInsightText"></span></div>
+      <p class="meta" id="mfCmpNote" hidden>Past returns do not guarantee future returns. Rolling 3-year return shows how the fund did over every possible 3-year period, which is fairer than one start date.</p>
     </div>
   </section>
 
@@ -1042,6 +1059,9 @@
         <tr><td>Safety net</td><td>Emergency fund: 6 months of expenses for salaried people, 9 for self-employed, plus 2 if someone depends on you. Life cover: 15, 12, 10 or 5 times yearly income by age, plus loans, only if someone depends on you. Health cover: ₹10 lakh in a big city, ₹5 lakh elsewhere, plus ₹5 lakh for large families or ages 55 and up.</td></tr>
         <tr><td>Risk profile</td><td>Eight answers worth 1 to 4 points are added up. The total decides one of five profiles and a suggested mix.</td></tr>
         <tr><td>Stock screener</td><td>Ratios come from Yahoo Finance for the Nifty 50. A missing number fails any filter that needs it.</td></tr>
+        <tr><td>Salary take-home</td><td>Employer PF is 12% of PF pay (basic, or ₹15,000 a month if capped). Special allowance is what is left of CTC after basic, HRA, PF, gratuity and variable pay. Take-home = gross pay − your PF − professional tax − income tax. Tax uses the same slabs as Income Tax.</td></tr>
+        <tr><td>Debt payoff</td><td>Each month interest is added (rate ÷ 12), every debt gets its minimum, and the rest of your budget goes to the first debt in the order (highest rate, or smallest balance). When a debt is cleared its payment rolls onto the next.</td></tr>
+        <tr><td>Compare funds</td><td>Month-end NAVs from AMFI. Growth of ₹10,000 from the same start date; ups and downs = yearly spread of monthly returns; worst fall = biggest drop from a high; rolling 3-year = return over every 3-year window.</td></tr>
         <tr><td>Price prediction</td><td>Four models are tested on past data with a walk-forward test, then compared with a plain "no change" guess.</td></tr>
       </table></div>
     </div>
@@ -1061,6 +1081,59 @@
       <ul class="steps"><li>They do not know your whole situation, so they are not financial, tax or legal advice.</li>
         <li>They do not predict the future. Past results do not promise future results.</li>
         <li>Hindi and Marathi texts are machine translations that a person has not reviewed.</li></ul>
+    </div>
+    <div class="print-row"><button class="btn secondary sm" onclick="window.print()">Print or save as PDF</button></div>
+  </section>
+
+
+  <!-- ============ 32 SALARY TAKE-HOME ============ -->
+  <section id="panel-salary" class="panel">
+    <div class="card">
+      <h2>CTC to Take-Home Salary</h2>
+      <p class="muted">Your CTC is what the company spends on you. What reaches your bank is less. Enter your package to see PF, tax and your monthly in-hand pay, under both tax systems (FY 2025-26).</p>
+      <div class="row">
+        <div class="field"><label>Yearly CTC (₹)</label><input id="slCtc" type="number" value="1200000"></div>
+        <div class="field"><label>Basic pay (% of CTC)</label><input id="slBasic" type="number" value="40"></div>
+        <div class="field"><label>HRA (% of basic)</label><input id="slHra" type="number" value="50"></div>
+        <div class="field"><label>Variable pay inside CTC (₹/yr)</label><input id="slVar" type="number" value="0"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>PF is calculated on</label><select id="slPfFull"><option value="0">Basic up to ₹15,000 a month</option><option value="1">Full basic pay</option></select></div>
+        <div class="field"><label>Gratuity is inside CTC</label><select id="slGrat"><option value="0">No</option><option value="1">Yes (4.81% of basic)</option></select></div>
+        <div class="field"><label>Professional tax (₹/yr)</label><input id="slPt" type="number" value="2400"></div>
+        <div class="field"><label>Your age</label><select id="slAge"><option value="below60">Below 60</option><option value="60to79">60 to 79</option><option value="80plus">80 or more</option></select></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Other 80C investments (₹/yr)</label><input id="sl80c" type="number" value="0"></div>
+        <div class="field"><label>HRA exemption you can claim (₹/yr)</label><input id="slHraEx" type="number" value="0"></div>
+      </div>
+      <button class="btn" onclick="calcSalary()">Show my take-home</button>
+      <div class="result-box" id="slError" hidden></div>
+      <div class="stat-strip" id="slStats" hidden></div>
+      <div class="table-wrap"><table id="slTable" hidden></table></div>
+      <div class="table-wrap"><table id="slRegimes" hidden></table></div>
+      <div class="insight-box" id="slInsight" hidden><span class="lbl">Insight</span><span id="slInsightText"></span></div>
+      <p class="meta" id="slNote" hidden></p>
+    </div>
+    <div class="print-row"><button class="btn secondary sm" onclick="window.print()">Print or save as PDF</button></div>
+  </section>
+
+  <!-- ============ 33 DEBT PAYOFF ============ -->
+  <section id="panel-debt" class="panel">
+    <div class="card">
+      <h2>Debt Payoff Planner</h2>
+      <p class="muted">List your loans and cards. FinSuite shows the order that clears them cheapest (highest interest first, called avalanche) and the order that gives quick wins (smallest first, called snowball), and how much an extra payment saves.</p>
+      <div id="dbRows"></div>
+      <button class="btn secondary sm" onclick="dbAdd()">+ Add a debt</button>
+      <div class="row" style="margin-top:12px;">
+        <div class="field"><label>Extra you can pay every month (₹)</label><input id="dbExtra" type="number" value="5000"></div>
+      </div>
+      <div class="btn-row"><button class="btn" onclick="calcDebt()">Plan my payoff</button><button class="btn secondary" onclick="dbSample()">Fill with an example</button></div>
+      <div class="result-box" id="dbError" hidden></div>
+      <div class="stat-strip" id="dbStats" hidden></div>
+      <div class="chart-box" id="dbChartBox" hidden><canvas id="dbChart"></canvas></div>
+      <div class="table-wrap"><table id="dbOrder" hidden></table></div>
+      <div class="insight-box" id="dbInsight" hidden><span class="lbl">Insight</span><span id="dbInsightText"></span></div>
     </div>
     <div class="print-row"><button class="btn secondary sm" onclick="window.print()">Print or save as PDF</button></div>
   </section>

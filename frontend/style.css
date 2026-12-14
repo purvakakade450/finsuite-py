@@ -406,3 +406,7 @@ table.plain td:first-child{font-weight:600;white-space:nowrap;}
   .panel.active{display:block !important;}
   .card{box-shadow:none !important;break-inside:avoid;}
 }
+
+.nw-head{margin-bottom:0;}
+.nw-head .field label{margin-bottom:0;}
+@media (max-width:720px){.nw-head{display:none;}}
