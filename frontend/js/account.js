@@ -247,6 +247,8 @@ async function startSession(user, fresh){
     if(data.portfolio && data.portfolio.value && data.portfolio.value.length){
       HOLDINGS.splice(0, HOLDINGS.length, ...data.portfolio.value); LS.set("fs-portfolio", HOLDINGS);
     }else if(HOLDINGS.length) saveHoldings();
+    if(data.networth && data.networth.value){ if(typeof applyNetWorth === "function") applyNetWorth(data.networth.value); }
+    else if(typeof saveNW === "function" && (NW.assets.some(a=>a.value) || NW.liabs.some(a=>a.value))) saveNW();
     // the AI chat follows the user: take the saved one on a new device, otherwise keep this device's
     if(data.chat && Array.isArray(data.chat.value) && data.chat.value.length && !CHAT.history.length){
       CHAT.history = data.chat.value; LS.set("fs-chat", CHAT.history); renderChat();

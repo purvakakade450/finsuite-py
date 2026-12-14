@@ -20,6 +20,9 @@ os.environ["FINSUITE_NO_ENV_FILE"] = "1"      # do not read the developer's priv
 
 import pytest  # noqa: E402
 
+from app import screener as _screener  # noqa: E402
+_screener.BACKGROUND = False                 # no company data is fetched from the internet during tests
+
 
 @pytest.fixture(scope="session")
 def client():

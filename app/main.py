@@ -38,7 +38,7 @@ from starlette.middleware.gzip import GZipMiddleware
 from app import calculators as calc
 from . import schemas as s
 from . import market
-from . import ai_assistant, analysis, alerts, limits, mf, planning, push, store, telegram, tracker, translate
+from . import ai_assistant, analysis, alerts, limits, mf, planning, push, screener, store, telegram, tools, tracker, translate
 from . import health as healthcheck
 from .glossary import GLOSSARY
 
@@ -754,6 +754,82 @@ def service_worker():
 def web_manifest():
     return FileResponse(FRONTEND_DIR / "manifest.webmanifest", media_type="application/manifest+json",
                         headers={"Cache-Control": "no-cache"})
+
+
+# ---------------------------------------------------------------------------
+# More tools: net worth, returns, rebalancing, retirement risk, tax saver,
+# safety net, risk profile, stock screener, feedback
+# ---------------------------------------------------------------------------
+@app.get("/tools/categories", tags=["More tools"])
+def tools_categories():
+    return {"assets": tools.ASSET_CATEGORIES, "liabilities": tools.LIABILITY_CATEGORIES, "investable": tools.INVESTABLE}
+
+
+@app.post("/tools/net-worth", tags=["More tools"])
+def tools_net_worth(body: s.NetWorthIn):
+    return _wrap(tools.calc_net_worth, [i.model_dump() for i in body.assets], [i.model_dump() for i in body.liabilities])
+
+
+@app.post("/tools/rebalance", tags=["More tools"])
+def tools_rebalance(body: s.RebalanceIn):
+    return _wrap(tools.calc_rebalance, body.holdings, body.targets, body.tolerance, body.new_money)
+
+
+@app.post("/tools/xirr", tags=["More tools"])
+def tools_xirr(body: s.XirrIn):
+    return _wrap(tools.calc_xirr_return, [f.model_dump() for f in body.flows], body.current_value)
+
+
+@app.post("/goals/fire-risk", tags=["More tools"])
+def goals_fire_risk(body: s.FireRiskIn):
+    return _wrap(tools.calc_fire_risk, **body.model_dump())
+
+
+@app.post("/tools/tax-saver", tags=["More tools"])
+def tools_tax_saver(body: s.TaxSaverIn):
+    return _wrap(tools.calc_tax_saver, **body.model_dump())
+
+
+@app.post("/tools/safety-net", tags=["More tools"])
+def tools_safety_net(body: s.SafetyNetIn):
+    return _wrap(tools.calc_safety_net, **body.model_dump())
+
+
+@app.get("/tools/risk-questions", tags=["More tools"])
+def tools_risk_questions():
+    return {"questions": tools.RISK_QUESTIONS}
+
+
+@app.post("/tools/risk-profile", tags=["More tools"])
+def tools_risk_profile(body: s.RiskProfileIn):
+    return _wrap(tools.calc_risk_profile, body.answers)
+
+
+@app.get("/screener/presets", tags=["More tools"])
+def screener_presets():
+    return {"presets": {k: v["label"] for k, v in screener.PRESETS.items()}, "universe": len(screener.UNIVERSE)}
+
+
+@app.post("/screener/run", tags=["More tools"])
+def screener_run(body: s.ScreenIn):
+    return _wrap(screener.run_screen, body.filters, body.preset, body.sector, body.sort_by, body.descending)
+
+
+@app.post("/site/visit", tags=["More tools"])
+def site_visit():
+    return {"visits": store.visit_add()}
+
+
+@app.get("/site/visits", tags=["More tools"])
+def site_visits():
+    return {"visits": store.visit_total()}
+
+
+@app.post("/feedback", tags=["More tools"])
+def feedback(body: s.FeedbackIn, request: Request):
+    limits.enforce_ip(request, "feedback", 5, 3600, "You have sent a lot of feedback just now. Please try again in a while.")
+    _wrap(store.add_feedback, body.message, body.rating, body.email, body.page)
+    return {"ok": True}
 
 
 @app.get("/", tags=["Meta"])

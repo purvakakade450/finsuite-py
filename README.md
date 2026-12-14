@@ -10,8 +10,8 @@ Full project report: [docs/FinSuite_Project_Report.pdf](docs/FinSuite_Project_Re
 
 ## Features
 
-24 tools in one console, grouped into four menus (Personal finance, Markets &
-investing, Business & credit, Learn & info), each backed by a documented REST endpoint:
+31 tools in one console, grouped into five menus (Personal finance, Markets &
+investing, Business & credit, Learn & info, More tools), each backed by a documented REST endpoint:
 
 | Menu | # | Tool |
 |---|---|---|
@@ -21,7 +21,7 @@ investing, Business & credit, Learn & info), each backed by a documented REST en
 |  | 04 | Income tax: old vs new regime (FY 2025-26) |
 |  | 05 | Loan EMI, repayment table, prepayment savings |
 |  | 06 | Goal planner, emergency fund |
-|  | 07 | Retirement & FIRE planner |
+|  | 07 | Retirement & FIRE planner, with a Monte Carlo risk test, Coast FIRE and Barista FIRE |
 | Markets & investing | 08 | Live stock market: quotes, chart with SMA/EMA/Bollinger/RSI, OHLC history, news with sentiment |
 |  | 09 | Currency converter and two-stock comparison |
 |  | 10 | Watchlist & price alerts (saved, background checks, email) |
@@ -38,9 +38,16 @@ investing, Business & credit, Learn & info), each backed by a documented REST en
 |  | 21 | Multi-company portfolio screener |
 | Learn & info | 22 | Knowledge centre (95 plain-language entries) |
 |  | 23 | Data sources |
-|  | 24 | About |
+|  | 24 | About (with a feedback form) |
+| More tools | 25 | Net worth, rebalancing to a target mix, real return (XIRR) |
+|  | 26 | Stock screener for the Nifty 50 (ready-made lists and own limits) |
+|  | 27 | Tax saver: 80C, NPS, 80D and home-loan limits used and tax still saveable |
+|  | 28 | Safety net: emergency fund, life and health cover (rules of thumb) |
+|  | 29 | Risk profile questionnaire with a suggested mix |
+|  | 30 | Scam awareness: warning-sign check, common scams, what to do, quiz |
+|  | 31 | How we calculate: formulas, data sources, what is stored |
 
-Across the app: dark mode, a phone-friendly menu, ⓘ icons that open the
+Across the app: a footer with the copyright and an education-only caution, a visitor counter, print and copy-link, dark mode, a phone-friendly menu, ⓘ icons that open the
 Knowledge Centre explanation of a term, and PDF / Excel downloads for the
 finance report, goal plan, loan table, income tax, EMI schedule, budget,
 portfolio, retirement plan and SIP results.

@@ -75,6 +75,18 @@
       <button class="tab" data-tab="about">24 About</button>
     </div>
   </div>
+  <div class="nav-group">
+    <button type="button" class="nav-group-btn">More tools <span class="nav-current"></span><span class="caret">▾</span></button>
+    <div class="nav-menu">
+      <button class="tab" data-tab="networth">25 Net Worth &amp; Returns<span class="new">new</span></button>
+      <button class="tab" data-tab="screener">26 Stock Screener<span class="new">new</span></button>
+      <button class="tab" data-tab="taxsaver">27 Tax Saver<span class="new">new</span></button>
+      <button class="tab" data-tab="safety">28 Safety Net<span class="new">new</span></button>
+      <button class="tab" data-tab="risk">29 Risk Profile<span class="new">new</span></button>
+      <button class="tab" data-tab="scams">30 Scam Awareness<span class="new">new</span></button>
+      <button class="tab" data-tab="methods">31 How We Calculate<span class="new">new</span></button>
+    </div>
+  </div>
 </nav>
 
 <main id="main" tabindex="-1">
@@ -712,6 +724,20 @@
       <div class="insight-box" id="fiInsight" hidden><span class="lbl">Insight</span><span id="fiInsightText"></span></div>
       <div class="export-row" id="export-fire" hidden><button class="btn secondary sm" onclick="doExport('fire','pdf')"><svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg> Download PDF</button><button class="btn secondary sm" onclick="doExport('fire','xlsx')"><svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg> Download Excel</button></div>
     </div>
+      <div class="card">
+      <h2>Will My Money Last? Risk Test</h2>
+      <p class="muted">The planner above uses one fixed return. Real markets go up and down. This test uses the ages, expenses and savings you entered above and tries 2,000 different market paths. It also shows your Coast FIRE and Barista FIRE numbers.</p>
+      <div class="row">
+        <div class="field"><label>Market ups and downs before retiring (% a year)</label><input id="frRiskPre" type="number" value="14"></div>
+        <div class="field"><label>Market ups and downs after retiring (% a year)</label><input id="frRiskPost" type="number" value="9"></div>
+        <div class="field"><label>Part-time income after retiring (₹/month, today's value)</label><input id="frPart" type="number" value="0"></div>
+      </div>
+      <button class="btn" onclick="calcFireRisk()">Run the risk test</button>
+      <div class="result-box" id="frError" hidden></div>
+      <div class="stat-strip" id="frStats" hidden></div>
+      <div class="chart-box" id="frChartBox" hidden><canvas id="frChart"></canvas></div>
+      <div class="insight-box" id="frInsight" hidden><span class="lbl">Insight</span><span id="frInsightText"></span></div>
+    </div>
   </section>
 
   <!-- ============ 09 CURRENCY & COMPARE ============ -->
@@ -772,6 +798,271 @@
         <p style="margin:0;"><a href="https://www.som.iitb.ac.in/prof-ashish-singh/" target="_blank" rel="noopener">Full profile at SJMSOM, IIT Bombay</a></p>
       </div>
     </div>
+      <div class="card">
+      <h2>Tell Us What To Improve</h2>
+      <p class="muted">Found a mistake or have an idea? Write it here. Your email is optional.</p>
+      <div class="row">
+        <div class="field" style="flex:3;min-width:240px;"><label>Your message</label><textarea id="fbMessage" rows="3" maxlength="1000" placeholder="What should we change or add?"></textarea></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>How useful is FinSuite?</label><select id="fbRating"><option value="">Choose…</option><option value="5">5 – very useful</option><option value="4">4</option><option value="3">3</option><option value="2">2</option><option value="1">1 – not useful</option></select></div>
+        <div class="field"><label>Email (optional)</label><input id="fbEmail" type="email" maxlength="120" placeholder="you@example.com"></div>
+      </div>
+      <button class="btn" onclick="sendFeedback()">Send feedback</button>
+      <div class="result-box" id="fbStatus" hidden></div>
+    </div>
+  </section>
+
+
+  <!-- ============ 25 NET WORTH, REBALANCING, RETURNS ============ -->
+  <section id="panel-networth" class="panel">
+    <div class="card">
+      <h2>Net Worth</h2>
+      <p class="muted">Add what you own and what you owe. Net worth is everything you own minus all your loans. Amounts stay in your browser, and in your account if you are logged in.</p>
+      <div class="sub">What I own</div>
+      <div id="nwAssets"></div>
+      <button class="btn secondary sm" onclick="nwAdd('assets')">+ Add an asset</button>
+      <div class="sub" style="margin-top:16px;">What I owe</div>
+      <div id="nwLiabs"></div>
+      <button class="btn secondary sm" onclick="nwAdd('liabs')">+ Add a loan</button>
+      <div class="btn-row" style="margin-top:14px;">
+        <button class="btn" onclick="calcNetWorth()">Work out my net worth</button>
+        <button class="btn secondary" onclick="nwSample()">Fill with an example</button>
+      </div>
+      <div class="result-box" id="nwError" hidden></div>
+      <div class="stat-strip" id="nwStats" hidden></div>
+      <div class="grid-2" id="nwCharts" hidden>
+        <div class="chart-box round"><canvas id="nwPie"></canvas></div>
+        <div class="chart-box round"><canvas id="nwTrend"></canvas></div>
+      </div>
+      <div class="insight-box" id="nwInsight" hidden><span class="lbl">Insight</span><span id="nwInsightText"></span></div>
+      <div class="btn-row" id="nwSaveRow" hidden><button class="btn secondary sm" onclick="nwSnapshot()">Save this month's snapshot</button><span class="muted" style="margin:0;" id="nwSnapNote"></span></div>
+    </div>
+
+    <div class="card">
+      <h2>Rebalance My Investments<span class="info" data-term="Asset allocation" tabindex="0" role="button" aria-label="Explain Asset allocation"></span></h2>
+      <p class="muted">Over time some investments grow faster and your mix drifts from your plan. Enter the value of each part and the mix you want. FinSuite tells you what to buy or sell.</p>
+      <div class="row">
+        <div class="field"><label>Equity (stocks, funds) now (₹)</label><input id="rbEquity" type="number" value="0"></div>
+        <div class="field"><label>Debt (FD, PPF, EPF, bonds) now (₹)</label><input id="rbDebt" type="number" value="0"></div>
+        <div class="field"><label>Gold now (₹)</label><input id="rbGold" type="number" value="0"></div>
+        <div class="field"><label>Cash &amp; bank now (₹)</label><input id="rbCash" type="number" value="0"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Target equity (%)</label><input id="rbtEquity" type="number" value="60"></div>
+        <div class="field"><label>Target debt (%)</label><input id="rbtDebt" type="number" value="30"></div>
+        <div class="field"><label>Target gold (%)</label><input id="rbtGold" type="number" value="10"></div>
+        <div class="field"><label>Target cash (%)</label><input id="rbtCash" type="number" value="0"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Leave it alone if within (± % points)</label><input id="rbTol" type="number" value="5"></div>
+        <div class="field"><label>New money to add (₹, optional)</label><input id="rbNew" type="number" value="0"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn" onclick="calcRebalance()">Show what to do</button>
+        <button class="btn secondary" onclick="rbFromNetWorth()">Fill from my net worth</button>
+        <button class="btn secondary" onclick="rbFromRisk()">Use my risk-profile mix</button>
+      </div>
+      <div class="result-box" id="rbError" hidden></div>
+      <div class="table-wrap"><table id="rbTable" hidden></table></div>
+      <div class="insight-box" id="rbInsight" hidden><span class="lbl">What to do</span><span id="rbInsightText"></span></div>
+    </div>
+
+    <div class="card">
+      <h2>My Real Return<span class="info" data-term="XIRR" tabindex="0" role="button" aria-label="Explain XIRR"></span></h2>
+      <p class="muted">Money put in at different times cannot be judged by a simple percentage. XIRR gives one fair yearly return. Add each deposit with its date, then today's value of the whole investment.</p>
+      <div id="xrRows"></div>
+      <button class="btn secondary sm" onclick="xrAdd()">+ Add a deposit</button>
+      <div class="row" style="margin-top:12px;">
+        <div class="field"><label>Value of everything today (₹)</label><input id="xrNow" type="number" value="0"></div>
+      </div>
+      <div class="btn-row"><button class="btn" onclick="calcXirr()">Work out my yearly return</button></div>
+      <div class="result-box" id="xrError" hidden></div>
+      <div class="stat-strip" id="xrStats" hidden></div>
+      <div class="insight-box" id="xrInsight" hidden><span class="lbl">Insight</span><span id="xrInsightText"></span></div>
+    </div>
+    <div class="print-row"><button class="btn secondary sm" onclick="window.print()">Print or save as PDF</button></div>
+  </section>
+
+  <!-- ============ 26 STOCK SCREENER ============ -->
+  <section id="panel-screener" class="panel">
+    <div class="card">
+      <h2>Stock Screener</h2>
+      <p class="muted">Pick a ready-made list or set your own limits to find stocks among India's 50 biggest companies. A learning aid, not advice.</p>
+      <div class="sub">Ready-made lists</div>
+      <div class="btn-row" id="scPresets"></div>
+      <div class="sub" style="margin-top:14px;">Or set your own limits (leave blank to ignore)</div>
+      <div class="row">
+        <div class="field"><label>Return on equity at least (%)</label><input id="scRoe" type="number" placeholder="e.g. 15"></div>
+        <div class="field"><label>Price-to-earnings at most</label><input id="scPe" type="number" placeholder="e.g. 20"></div>
+        <div class="field"><label>Price-to-book at most</label><input id="scPb" type="number" placeholder="e.g. 3"></div>
+        <div class="field"><label>Debt-to-equity at most</label><input id="scDe" type="number" step="0.1" placeholder="e.g. 0.5"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Dividend yield at least (%)</label><input id="scDiv" type="number" step="0.1" placeholder="e.g. 2"></div>
+        <div class="field"><label>Profit margin at least (%)</label><input id="scMargin" type="number" placeholder="e.g. 10"></div>
+        <div class="field"><label>Sales growth at least (%)</label><input id="scGrowth" type="number" placeholder="e.g. 10"></div>
+        <div class="field"><label>Size at least (₹ crore)</label><input id="scCap" type="number" placeholder="e.g. 100000"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Sector</label><select id="scSector"><option value="">All sectors</option></select></div>
+        <div class="field"><label>Sort by</label><select id="scSort">
+          <option value="market_cap_cr">Size</option><option value="roe">Return on equity</option><option value="pe">Price-to-earnings</option>
+          <option value="dividend_yield">Dividend yield</option><option value="revenue_growth">Sales growth</option><option value="profit_margin">Profit margin</option></select></div>
+      </div>
+      <div class="btn-row"><button class="btn" onclick="runScreen()">Find stocks</button><button class="btn secondary" onclick="clearScreen()">Clear</button></div>
+      <div class="result-box" id="scStatus" hidden></div>
+      <div class="table-wrap tall"><table id="scTable" hidden></table></div>
+      <p class="muted" id="scNote" hidden></p>
+    </div>
+    <div class="print-row"><button class="btn secondary sm" onclick="window.print()">Print or save as PDF</button></div>
+  </section>
+
+  <!-- ============ 27 TAX SAVER ============ -->
+  <section id="panel-taxsaver" class="panel">
+    <div class="card">
+      <h2>Tax Saver</h2>
+      <p class="muted">Shows how much of each tax-saving limit you have used and how much tax you could still save under the old tax system. For the full old-versus-new comparison, use <button class="btn link" onclick="showTab('incometax')">Income Tax</button>.</p>
+      <div class="row">
+        <div class="field"><label>Yearly income (₹)</label><input id="tsIncome" type="number" value="1500000"></div>
+        <div class="field"><label>Your age</label><select id="tsAge"><option value="below60">Below 60</option><option value="60to79">60 to 79</option><option value="80plus">80 or more</option></select></div>
+        <div class="field"><label>Type of income</label><select id="tsSalaried"><option value="1">Salary</option><option value="0">Business or other</option></select></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Already invested under 80C (₹)</label><input id="ts80c" type="number" value="50000"></div>
+        <div class="field"><label>Extra NPS deposit (₹)</label><input id="tsNps" type="number" value="0"></div>
+        <div class="field"><label>Health insurance premium (₹)</label><input id="ts80d" type="number" value="0"></div>
+        <div class="field"><label>Home loan interest (₹)</label><input id="tsHome" type="number" value="0"></div>
+        <div class="field"><label>HRA exemption (₹)</label><input id="tsHra" type="number" value="0"></div>
+      </div>
+      <button class="btn" onclick="calcTaxSaver()">Check my tax saving</button>
+      <div class="result-box" id="tsError" hidden></div>
+      <div class="stat-strip" id="tsStats" hidden></div>
+      <div id="tsBars"></div>
+      <div class="insight-box" id="tsInsight" hidden><span class="lbl">Insight</span><span id="tsInsightText"></span></div>
+    </div>
+    <div class="print-row"><button class="btn secondary sm" onclick="window.print()">Print or save as PDF</button></div>
+  </section>
+
+  <!-- ============ 28 SAFETY NET ============ -->
+  <section id="panel-safety" class="panel">
+    <div class="card">
+      <h2>Safety Net: Emergency Fund and Insurance</h2>
+      <p class="muted">How much cash to keep for emergencies, and how much life and health cover is sensible. These are common rules of thumb for learning, not advice.</p>
+      <div class="row">
+        <div class="field"><label>Monthly expenses incl. EMIs (₹)</label><input id="snExpenses" type="number" value="50000"></div>
+        <div class="field"><label>Easy-to-use savings (₹)</label><input id="snSavings" type="number" value="150000"></div>
+        <div class="field"><label>Yearly income (₹)</label><input id="snIncome" type="number" value="1200000"></div>
+        <div class="field"><label>Your age</label><input id="snAge" type="number" value="32"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>People who depend on you</label><input id="snDeps" type="number" value="2" min="0"></div>
+        <div class="field"><label>People in your family</label><input id="snFamily" type="number" value="4" min="1"></div>
+        <div class="field"><label>Your income is</label><select id="snJob"><option value="salaried">Salary (steady)</option><option value="self_employed">Business or freelance</option></select></div>
+        <div class="field"><label>You live in</label><select id="snMetro"><option value="1">A big city</option><option value="0">A smaller town</option></select></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Loans you owe (₹)</label><input id="snLoans" type="number" value="2000000"></div>
+        <div class="field"><label>Life cover you have (₹)</label><input id="snLife" type="number" value="0"></div>
+        <div class="field"><label>Health cover you have (₹)</label><input id="snHealth" type="number" value="500000"></div>
+      </div>
+      <button class="btn" onclick="calcSafety()">Check my safety net</button>
+      <div class="result-box" id="snError" hidden></div>
+      <div id="snOut"></div>
+      <div class="insight-box" id="snInsight" hidden><span class="lbl">What to do</span><span id="snInsightText"></span></div>
+    </div>
+    <div class="print-row"><button class="btn secondary sm" onclick="window.print()">Print or save as PDF</button></div>
+  </section>
+
+  <!-- ============ 29 RISK PROFILE ============ -->
+  <section id="panel-risk" class="panel">
+    <div class="card">
+      <h2>What Kind of Investor Am I?</h2>
+      <p class="muted">Eight quick questions. The answers suggest how much of your money could go into shares, safe deposits and gold. This is for learning, not advice.</p>
+      <div id="rkQuestions"><span class="muted">Loading the questions…</span></div>
+      <div class="btn-row"><button class="btn" onclick="calcRisk()">Show my profile</button><button class="btn secondary" onclick="resetRisk()">Start again</button></div>
+      <div class="result-box" id="rkError" hidden></div>
+      <div id="rkOut" hidden>
+        <div class="stat-strip" id="rkStats"></div>
+        <div class="grid-2"><div class="chart-box round"><canvas id="rkPie"></canvas></div><div></div></div>
+        <div class="insight-box"><span class="lbl">Your profile</span><span id="rkInsight"></span></div>
+        <div class="btn-row"><button class="btn secondary" onclick="useRiskMix()">Use this mix to rebalance</button></div>
+      </div>
+    </div>
+    <div class="print-row"><button class="btn secondary sm" onclick="window.print()">Print or save as PDF</button></div>
+  </section>
+
+  <!-- ============ 30 SCAM AWARENESS ============ -->
+  <section id="panel-scams" class="panel">
+    <div class="card">
+      <h2>Scam Awareness</h2>
+      <p class="muted">Money frauds are common and they get better every year. Learn the warning signs, check a deal you are unsure about, and know what to do if you were cheated.</p>
+      <div class="sub">Quick check: tick every sentence that matches the offer</div>
+      <div id="scamChecks"></div>
+      <div class="result-box" id="scamResult" hidden></div>
+    </div>
+    <div class="card">
+      <h2>Common Scams</h2>
+      <div class="grid-2" id="scamList"></div>
+    </div>
+    <div class="card">
+      <h2>If You Were Cheated</h2>
+      <ol class="steps">
+        <li><b>Act within the first hour.</b> Call your bank and ask them to block the card, UPI or account.</li>
+        <li><b>Call 1930</b>, the national cyber-crime helpline, or report at <a href="https://cybercrime.gov.in" target="_blank" rel="noopener">cybercrime.gov.in</a>. Early reports can freeze the money.</li>
+        <li><b>Keep proof:</b> screenshots, chats, phone numbers, receipts, bank messages. Do not delete anything.</li>
+        <li><b>Complain about a share-market or fund fraud</b> on <a href="https://scores.sebi.gov.in" target="_blank" rel="noopener">SEBI SCORES</a>. For a bank or loan-app issue, see <a href="https://sachet.rbi.org.in" target="_blank" rel="noopener">RBI Sachet</a>.</li>
+        <li><b>Never pay a "fee" to get your money back.</b> Anyone who asks for this is a second scammer.</li>
+      </ol>
+      <p class="muted">Before trusting an adviser, check that they are registered on the <a href="https://www.sebi.gov.in" target="_blank" rel="noopener">SEBI website</a> (look for "Intermediaries" and search the name). Only a registered adviser may sell advice for money.</p>
+    </div>
+    <div class="card">
+      <h2>Test Yourself</h2>
+      <div id="quizBox"></div>
+    </div>
+    <div class="print-row"><button class="btn secondary sm" onclick="window.print()">Print or save as PDF</button></div>
+  </section>
+
+  <!-- ============ 31 HOW WE CALCULATE ============ -->
+  <section id="panel-methods" class="panel">
+    <div class="card">
+      <h2>How We Calculate</h2>
+      <p class="muted">Every number in FinSuite comes from a formula you can check. Here are the main ones, where the data comes from, and what the tools cannot do.</p>
+      <div class="table-wrap"><table class="plain">
+        <tr><th>Tool</th><th>How it works</th></tr>
+        <tr><td>Loan EMI</td><td>EMI = P × r × (1+r)<sup>n</sup> ÷ ((1+r)<sup>n</sup> − 1), where P is the loan, r the monthly rate and n the number of months.</td></tr>
+        <tr><td>SIP and goals</td><td>Future value of a monthly deposit grown at the monthly rate. The goal is raised by inflation each year.</td></tr>
+        <tr><td>Retirement and FIRE</td><td>Expenses grow with inflation until you retire. The money you need is what pays those expenses until the age you plan for. The FIRE number is yearly expenses ÷ withdrawal rate.</td></tr>
+        <tr><td>Retirement risk test</td><td>Runs 2,000 imagined futures. Each year the market return is drawn from a bell-shaped spread around your expected return. The result is the share of futures where the money lasts. It cannot predict real markets.</td></tr>
+        <tr><td>Coast and Barista FIRE</td><td>Coast number = FIRE number ÷ (1 + return)<sup>years</sup>. Barista number = (expenses − part-time income at retirement) × 12 ÷ withdrawal rate.</td></tr>
+        <tr><td>Income tax and Tax Saver</td><td>Slab rates for FY 2025-26 for both regimes, standard deduction, rebate 87A, surcharge, 4% cess and capital-gains tax. Deductions are capped at their legal limits.</td></tr>
+        <tr><td>XIRR</td><td>The yearly rate that makes all dated deposits and today's value add up to zero, found by repeated halving.</td></tr>
+        <tr><td>Rebalancing</td><td>Target value = target % × (total + new money). The move is the target value minus what you hold. Parts within your tolerance are left alone.</td></tr>
+        <tr><td>Net worth</td><td>Everything you own minus every loan. "Liquid" counts cash, equity, debt investments and gold.</td></tr>
+        <tr><td>Safety net</td><td>Emergency fund: 6 months of expenses for salaried people, 9 for self-employed, plus 2 if someone depends on you. Life cover: 15, 12, 10 or 5 times yearly income by age, plus loans, only if someone depends on you. Health cover: ₹10 lakh in a big city, ₹5 lakh elsewhere, plus ₹5 lakh for large families or ages 55 and up.</td></tr>
+        <tr><td>Risk profile</td><td>Eight answers worth 1 to 4 points are added up. The total decides one of five profiles and a suggested mix.</td></tr>
+        <tr><td>Stock screener</td><td>Ratios come from Yahoo Finance for the Nifty 50. A missing number fails any filter that needs it.</td></tr>
+        <tr><td>Price prediction</td><td>Four models are tested on past data with a walk-forward test, then compared with a plain "no change" guess.</td></tr>
+      </table></div>
+    </div>
+    <div class="card">
+      <h2>Where the Data Comes From</h2>
+      <ul class="steps"><li>Share prices, company numbers and exchange rates: Yahoo Finance. They can be delayed or missing.</li>
+        <li>Mutual fund values: AMFI, the association of mutual funds in India.</li>
+        <li>News: Google News headlines.</li>
+        <li>Tax rules and limits are typed in from the published rules and may change each budget.</li></ul>
+      <h2 style="margin-top:20px;">What Is Stored About You</h2>
+      <ul class="steps"><li>Without an account: your watchlist, holdings, net worth and chats stay only in your own browser.</li>
+        <li>With an account: your name, email, a scrambled password, and the lists you save. Nothing is sold or shared.</li>
+        <li>You can delete your account and all saved data at any time from the Account window.</li>
+        <li>Questions to the AI assistant are sent to the AI service to get an answer. A free plan may reuse them, so do not type secrets.</li>
+        <li>The visitor counter at the bottom only counts visits. It stores no personal detail.</li></ul>
+      <h2 style="margin-top:20px;">What These Tools Cannot Do</h2>
+      <ul class="steps"><li>They do not know your whole situation, so they are not financial, tax or legal advice.</li>
+        <li>They do not predict the future. Past results do not promise future results.</li>
+        <li>Hindi and Marathi texts are machine translations that a person has not reviewed.</li></ul>
+    </div>
+    <div class="print-row"><button class="btn secondary sm" onclick="window.print()">Print or save as PDF</button></div>
   </section>
 
 </main>
@@ -867,10 +1158,14 @@
 <script src="/static/js/tracker.js" defer></script>
 <script src="/static/js/fire.js" defer></script>
 <script src="/static/js/fx.js" defer></script>
+<script src="/static/js/tools.js" defer></script>
+<script src="/static/js/screener.js" defer></script>
+<script src="/static/js/awareness.js" defer></script>
 <script src="/static/js/startup.js" defer></script>
 <footer class="site-footer">
   <p class="site-caution"><strong>Caution:</strong> This webpage is for education and awareness purpose only.</p>
   <p class="site-copy">&copy; Ashish Singh, SJMSOM, IIT Bombay</p>
+  <p class="site-tools"><button type="button" class="btn link" onclick="window.print()">Print this page</button> &middot; <button type="button" class="btn link" onclick="copyPageLink()">Copy link to this page</button> &middot; <span id="visitCount">Visits: —</span></p>
 </footer>
 </body>
 </html>

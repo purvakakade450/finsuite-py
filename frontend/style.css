@@ -376,3 +376,33 @@ main:focus{outline:none;}
 .site-footer p{margin:0;}
 .site-footer .site-caution{margin-bottom:4px;}
 .site-footer .site-caution strong{color:var(--text);}
+
+/* ---- more tools ---- */
+.nw-row{align-items:flex-end;margin-bottom:6px;}
+.nw-row .btn{margin-bottom:2px;}
+.print-row{text-align:right;margin:-4px 2px 14px;}
+.rk-q{border:1px solid var(--border);border-radius:6px;padding:10px 14px 8px;margin:0 0 10px;background:var(--card);}
+.rk-q legend{font-weight:600;padding:0 6px;font-size:14px;}
+.rk-opt{display:flex;gap:8px;align-items:flex-start;padding:5px 2px;font-size:14px;cursor:pointer;line-height:1.4;}
+.rk-opt input{margin-top:3px;}
+.steps{margin:8px 0 0;padding-left:20px;line-height:1.65;font-size:14px;}
+.steps li{margin-bottom:5px;}
+.scam-card{margin:0;background:var(--light);}
+.scam-card h3{margin:0 0 6px;font-size:15px;color:var(--navy);}
+.scam-card p{margin:4px 0;font-size:13.5px;line-height:1.5;}
+.quiz-opt{display:block;width:100%;text-align:left;margin:0 0 8px;}
+.quiz-right{border-color:var(--good) !important;background:color-mix(in srgb, var(--good) 14%, var(--card)) !important;}
+.quiz-wrong{border-color:var(--danger) !important;background:color-mix(in srgb, var(--danger) 12%, var(--card)) !important;}
+table.plain td,table.plain th{vertical-align:top;line-height:1.5;}
+table.plain td:first-child{font-weight:600;white-space:nowrap;}
+.site-footer .site-tools{margin-top:6px;}
+.site-footer .btn.link{padding:0;font-size:12.5px;}
+#panel-networth textarea,#panel-about textarea{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--border);border-radius:3px;font:inherit;font-size:14px;background:var(--input);color:var(--text);}
+
+@media print{
+  header,nav,.nav,.top-actions,.toasts,.btn,.btn-row,.print-row,.export-row,.info,.site-tools,.modal{display:none !important;}
+  body{background:#fff !important;color:#000 !important;}
+  .panel{display:none !important;}
+  .panel.active{display:block !important;}
+  .card{box-shadow:none !important;break-inside:avoid;}
+}

@@ -7,6 +7,7 @@ attachSymbolPicker("cmpPickerB", "cmpB", ()=>compareStocks());
 
 const FIRST_SHOWN = new Set();
 function onTabShown(name){
+  if(typeof toolsTabShown === "function") toolsTabShown(name);
   if(name === "sources") loadLiveStatus();                // fresh every visit (the server caches it for a minute)
   if(FIRST_SHOWN.has(name)) return;
   FIRST_SHOWN.add(name);

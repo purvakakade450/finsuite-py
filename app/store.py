@@ -30,7 +30,7 @@ else:
 PERSISTENT = bool(os.environ.get("FINSUITE_DB")) or not os.environ.get("VERCEL")
 
 SESSION_DAYS = 30
-DATA_KEYS = {"watchlist", "portfolio", "settings", "chat"}
+DATA_KEYS = {"watchlist", "portfolio", "settings", "chat", "networth"}
 MAX_DATA_BYTES = 100_000
 MAX_ALERTS = 50
 _PBKDF2_ROUNDS = 200_000
@@ -53,6 +53,9 @@ CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS counters (key TEXT PRIMARY KEY, n INTEGER NOT NULL, day TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS tokens (
     token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL, purpose TEXT NOT NULL, expires_at REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS feedback (
+    id INTEGER PRIMARY KEY, created_at TEXT NOT NULL, rating INTEGER, message TEXT NOT NULL, email TEXT, page TEXT);
+CREATE TABLE IF NOT EXISTS site_stats (key TEXT PRIMARY KEY, n INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS push_subs (
     endpoint TEXT PRIMARY KEY, user_id INTEGER NOT NULL, p256dh TEXT NOT NULL, auth TEXT NOT NULL, created_at TEXT NOT NULL);
 """
@@ -286,6 +289,32 @@ def meta_get(key: str, default: str | None = None) -> str | None:
 def meta_set(key: str, value: str) -> None:
     with db() as conn:
         conn.execute("INSERT INTO meta VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (key, value))
+
+
+# ---------------------------------------------------------------------------
+# Visitor counter and feedback
+# ---------------------------------------------------------------------------
+def visit_add() -> int:
+    with db() as conn:
+        conn.execute("INSERT INTO site_stats VALUES ('visits', 1) ON CONFLICT(key) DO UPDATE SET n = n + 1")
+        return conn.execute("SELECT n FROM site_stats WHERE key='visits'").fetchone()["n"]
+
+
+def visit_total() -> int:
+    with db() as conn:
+        row = conn.execute("SELECT n FROM site_stats WHERE key='visits'").fetchone()
+        return row["n"] if row else 0
+
+
+def add_feedback(message: str, rating: int | None = None, email: str | None = None, page: str | None = None) -> None:
+    message = (message or "").strip()
+    if len(message) < 3:
+        raise ValueError("please write a few words")
+    if rating is not None and not 1 <= rating <= 5:
+        raise ValueError("rating must be from 1 to 5")
+    with db() as conn:
+        conn.execute("INSERT INTO feedback (created_at, rating, message, email, page) VALUES (?,?,?,?,?)",
+                     (_now(), rating, message[:1000], (email or "").strip()[:120] or None, (page or "")[:40] or None))
 
 
 # ---------------------------------------------------------------------------

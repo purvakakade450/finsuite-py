@@ -289,3 +289,84 @@ class PushSubIn(BaseModel):
 
 class PushUnsubIn(BaseModel):
     endpoint: str = Field(min_length=10, max_length=1000)
+
+
+# 26+ More tools
+class NetItem(BaseModel):
+    name: str = ""
+    category: str = "Other"
+    value: float = Field(ge=0, le=1e13)
+
+
+class NetWorthIn(BaseModel):
+    assets: list[NetItem] = Field(default_factory=list, max_length=60)
+    liabilities: list[NetItem] = Field(default_factory=list, max_length=60)
+
+
+class RebalanceIn(BaseModel):
+    holdings: dict[str, float] = Field(max_length=12)
+    targets: dict[str, float] = Field(max_length=12)
+    tolerance: float = 5
+    new_money: float = 0
+
+
+class XirrFlow(BaseModel):
+    date: date
+    amount: float
+
+
+class XirrIn(BaseModel):
+    flows: list[XirrFlow] = Field(max_length=200)
+    current_value: float
+
+
+class FireRiskIn(FireIn):
+    return_pre: float = 11
+    risk_pre: float = 14
+    risk_post: float = 9
+    part_time_income: float = 0
+    runs: int = 2000
+
+
+class TaxSaverIn(BaseModel):
+    gross_income: float
+    age_group: str = "below60"
+    salaried: bool = True
+    sec80c: float = 0
+    nps_80ccd1b: float = 0
+    sec80d: float = 0
+    home_loan_interest: float = 0
+    hra_exemption: float = 0
+
+
+class SafetyNetIn(BaseModel):
+    monthly_expenses: float
+    savings: float = 0
+    annual_income: float = 0
+    age: float = 30
+    dependents: int = 0
+    job_type: str = "salaried"
+    loans: float = 0
+    existing_life_cover: float = 0
+    existing_health_cover: float = 0
+    family_size: int = 1
+    metro: bool = True
+
+
+class RiskProfileIn(BaseModel):
+    answers: list[int]
+
+
+class ScreenIn(BaseModel):
+    preset: Optional[str] = None
+    sector: Optional[str] = None
+    filters: dict[str, Optional[float]] = Field(default_factory=dict)
+    sort_by: str = "market_cap_cr"
+    descending: bool = True
+
+
+class FeedbackIn(BaseModel):
+    message: str = Field(max_length=1000)
+    rating: Optional[int] = None
+    email: Optional[str] = Field(default=None, max_length=120)
+    page: Optional[str] = Field(default=None, max_length=40)
